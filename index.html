@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shorts">
+<meta name="theme-color" content="#0a0a0a">
+<title>Shorts Tracker</title>
+<link rel="manifest" id="manifest-placeholder">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a;--border:#1e1e1e;--red:#ff2d2d;--yellow:#ffd700;
+  --green:#00e676;--blue:#4fc3f7;--text:#e8e8e8;--muted:#555;--card:#161616;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Space Mono',monospace;
+  min-height:100vh;min-height:100dvh;
+  padding:calc(16px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+  overscroll-behavior:none;
+}
+
+/* HEADER */
+header{display:flex;align-items:baseline;gap:12px;margin-bottom:24px;border-bottom:1px solid var(--border);padding-bottom:16px;}
+header h1{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:4px;color:var(--red);line-height:1;}
+header span{font-size:0.6rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+
+/* STATS BAR — 3 kolonlu, scroll yok */
+.stats-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;}
+.stat{background:var(--card);border:1px solid var(--border);padding:10px 12px;animation:fadeUp .4s ease both;}
+.stat-label{font-size:0.5rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;}
+.stat-value{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;line-height:1;transition:all .3s ease;}
+.stat-value.red{color:var(--red);}.stat-value.yellow{color:var(--yellow);}
+.stat-value.green{color:var(--green);}.stat-value.blue{color:var(--blue);}
+.stat-value.grey{color:#aaa;}
+
+/* ANALİZ PANELİ */
+.analysis-wrapper{margin-bottom:20px;}
+.analysis-toggle{
+  display:flex;align-items:center;gap:10px;cursor:pointer;
+  font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);
+  padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  user-select:none;transition:color .2s;min-height:44px;
+}
+.analysis-toggle:active{color:var(--text);}
+.toggle-arrow{display:inline-block;font-size:10px;transition:transform .35s cubic-bezier(.4,0,.2,1);}
+.analysis-toggle.open .toggle-arrow{transform:rotate(90deg);}
+.analysis-body{overflow:hidden;max-height:0;transition:max-height .5s cubic-bezier(.4,0,.2,1),opacity .4s ease;opacity:0;}
+.analysis-body.open{max-height:1200px;opacity:1;}
+.analysis-inner{padding:20px 0;}
+
+/* ANALİZ GRID */
+.an-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:20px;}
+.an{border-left:2px solid var(--border);padding-left:10px;}
+.an.al{border-color:var(--green);}.an.ay{border-color:var(--yellow);}
+.an.ar{border-color:var(--red);}.an.ab{border-color:var(--blue);}
+.an-label{font-size:0.5rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;}
+.an-val{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;line-height:1.1;}
+.an.al .an-val{color:var(--green);}.an.ay .an-val{color:var(--yellow);}
+.an.ar .an-val{color:var(--red);}.an.ab .an-val{color:var(--blue);}
+.an-sub{font-size:0.5rem;color:var(--muted);margin-top:2px;letter-spacing:1px;}
+
+/* GRAFİKLER — mobilde alt alta */
+.charts-row{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px;}
+@media(min-width:600px){.charts-row{grid-template-columns:1fr 1fr;}}
+.chart-box{background:var(--card);border:1px solid var(--border);padding:14px;}
+.chart-title{font-size:0.5rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;}
+
+/* STREAK DOTS */
+.streak-section{background:var(--card);border:1px solid var(--border);padding:14px;}
+.streak-label{font-size:0.5rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.streak-dots{display:flex;gap:3px;flex-wrap:wrap;}
+.sdot{width:12px;height:12px;border:1px solid var(--border);border-radius:2px;}
+.sdot.s3{background:var(--green);border-color:var(--green);}
+.sdot.s2{background:var(--yellow);border-color:var(--yellow);}
+.sdot.s1{background:#3a3a3a;border-color:#555;}
+.sdot.sx{background:#1a0000;border-color:var(--red);}
+.sdot.s0{background:#111;border-color:#222;}
+
+/* TAKVİM */
+.month-label{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:3px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;}
+/* Mobilde 2 kolon, büyük ekranda daha fazla */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:32px;}
+@media(min-width:480px){.grid{grid-template-columns:repeat(3,1fr);}}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));}}
+
+.day-card{
+  background:var(--card);border:1px solid var(--border);padding:10px 12px;
+  user-select:none;transition:border-color .12s,background .12s;
+  animation:fadeUp .35s ease both;
+  /* minimum touch hedefi */
+  min-height:80px;
+}
+.day-card.future{opacity:.25;pointer-events:none;}
+.day-card.done-3{border-color:var(--green);background:#001a0d;}
+.day-card.done-2{border-color:var(--yellow);background:#1a1500;}
+.day-card.done-1{border-color:#3a3a3a;background:#131313;}
+.day-card.skipped{border-color:var(--red);background:#150000;}
+.day-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.day-name{font-size:0.5rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.day-num{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;line-height:1;}
+.day-card.done-3 .day-num{color:var(--green);}
+.day-card.done-2 .day-num{color:var(--yellow);}
+.boxes{display:flex;gap:5px;align-items:center;}
+
+/* Kutular telefonda daha büyük — parmakla basılır */
+.box{
+  width:32px;height:32px;border:1.5px solid var(--muted);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;cursor:pointer;transition:all .12s;flex-shrink:0;
+  border-radius:2px;
+  /* iOS aktif durumu */
+  -webkit-touch-callout:none;
+}
+.box:active{transform:scale(0.9);opacity:.7;}
+.box.fg{background:var(--green);border-color:var(--green);color:#000;font-weight:700;}
+.box.fy{background:var(--yellow);border-color:var(--yellow);color:#000;font-weight:700;}
+.box.fw{background:#3a3a3a;border-color:#666;color:#ccc;font-weight:700;}
+.box-div{width:1px;height:18px;background:var(--border);margin:0 1px;}
+.skip-btn{
+  margin-left:auto;font-size:8px;color:var(--muted);letter-spacing:1px;
+  padding:3px 5px;border:1px solid transparent;background:none;cursor:pointer;
+  font-family:'Space Mono',monospace;transition:all .1s;flex-shrink:0;
+  /* minimum touch alanı */
+  min-height:28px;min-width:36px;display:flex;align-items:center;justify-content:center;
+}
+.skip-btn:active{color:var(--red);border-color:var(--red);}
+.day-card.skipped .skip-btn{color:var(--red);border-color:var(--red);}
+.status-tag{font-size:0.48rem;letter-spacing:1.5px;text-transform:uppercase;margin-top:6px;color:var(--muted);}
+.day-card.done-3 .status-tag{color:var(--green);}
+.day-card.done-2 .status-tag{color:var(--yellow);}
+.day-card.skipped .status-tag{color:var(--red);}
+
+.tip{font-size:0.55rem;color:var(--muted);letter-spacing:1px;margin-bottom:16px;line-height:1.6;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:0.55rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;border-top:1px solid var(--border);padding-top:16px;margin-top:8px;padding-bottom:8px;}
+.legend-item{display:flex;align-items:center;gap:5px;}
+.ldot{width:9px;height:9px;border:1px solid;}
+.ldot.g{border-color:var(--green);background:#001a0d;}
+.ldot.y{border-color:var(--yellow);background:#1a1500;}
+.ldot.w{border-color:#3a3a3a;}
+.ldot.r{border-color:var(--red);background:#150000;}
+
+/* ANİMASYONLAR */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.box.pop{animation:pop .18s ease;}
+@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.4);}100%{transform:scale(1);}}
+
+/* iOS pwa — status bar boşluğu */
+@supports(padding-top:env(safe-area-inset-top)){
+  body{padding-top:calc(16px + env(safe-area-inset-top));}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SHORTS</h1>
+  <span>Tracker · 16 Mart 2026</span>
+</header>
+
+<div class="stats-bar">
+  <div class="stat" style="animation-delay:.05s"><div class="stat-label">Aktif Gün</div><div class="stat-value" id="st-total">0</div></div>
+  <div class="stat" style="animation-delay:.1s"><div class="stat-label">3 Short</div><div class="stat-value green" id="st-3">0</div></div>
+  <div class="stat" style="animation-delay:.15s"><div class="stat-label">2 Short</div><div class="stat-value yellow" id="st-2">0</div></div>
+  <div class="stat" style="animation-delay:.2s"><div class="stat-label">1 Short</div><div class="stat-value grey" id="st-1">0</div></div>
+  <div class="stat" style="animation-delay:.25s"><div class="stat-label">Atlandı</div><div class="stat-value red" id="st-skip">0</div></div>
+  <div class="stat" style="animation-delay:.3s"><div class="stat-label">Toplam</div><div class="stat-value blue" id="st-shorts">0</div></div>
+</div>
+
+<!-- ANALİZ -->
+<div class="analysis-wrapper">
+  <div class="analysis-toggle" id="analysis-toggle" onclick="toggleAnalysis()">
+    <span class="toggle-arrow" id="toggle-arrow">▶</span>
+    ANALİZ VE GRAFİKLER
+  </div>
+  <div class="analysis-body" id="analysis-body">
+    <div class="analysis-inner">
+      <div class="an-grid">
+        <div class="an al"><div class="an-label">Mevcut Seri</div><div class="an-val" id="an-streak">0 gün</div><div class="an-sub" id="an-streak-sub">—</div></div>
+        <div class="an al"><div class="an-label">En Uzun Seri</div><div class="an-val" id="an-best">0 gün</div><div class="an-sub">tüm zamanlar</div></div>
+        <div class="an ab"><div class="an-label">Günlük Ort.</div><div class="an-val" id="an-avg">0.0</div><div class="an-sub">short / aktif gün</div></div>
+        <div class="an ay"><div class="an-label">Haftalık Tahm.</div><div class="an-val" id="an-weekly">0</div><div class="an-sub">short / hafta</div></div>
+        <div class="an ab"><div class="an-label">Hedef Başarısı</div><div class="an-val" id="an-rate">%0</div><div class="an-sub">3-short tam gün</div></div>
+        <div class="an ar"><div class="an-label">Eksik Short</div><div class="an-val" id="an-missed">0</div><div class="an-sub">hedefe göre</div></div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-title">Son 14 Gün</div>
+          <div style="position:relative;height:160px;"><canvas id="chartBar"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title">Dağılım</div>
+          <div style="position:relative;height:160px;"><canvas id="chartDoughnut"></canvas></div>
+        </div>
+      </div>
+      <div class="streak-section">
+        <div class="streak-label">Son 60 Gün</div>
+        <div class="streak-dots" id="streak-dots"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tip">▸ Kutulara dokun → short say. Tekrar dokun → geri al.</div>
+<div id="calendar-container"></div>
+
+<div class="legend">
+  <div class="legend-item"><div class="ldot g"></div> 3 Short</div>
+  <div class="legend-item"><div class="ldot y"></div> 2 Short</div>
+  <div class="legend-item"><div class="ldot w"></div> 1 Short</div>
+  <div class="legend-item"><div class="ldot r"></div> Atlandı</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// PWA manifest inline olarak enjekte et
+(function(){
+  const manifest={
+    name:'Shorts Tracker',short_name:'Shorts',
+    start_url:location.href,display:'standalone',
+    background_color:'#0a0a0a',theme_color:'#0a0a0a',
+    orientation:'portrait',
+    icons:[
+      {src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" fill="%230a0a0a"/><text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" font-size="110" font-family="serif" fill="%23ff2d2d">▶</text></svg>',sizes:'192x192',type:'image/svg+xml'},
+      {src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="%230a0a0a"/><text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" font-size="300" font-family="serif" fill="%23ff2d2d">▶</text></svg>',sizes:'512x512',type:'image/svg+xml'}
+    ]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  document.getElementById('manifest-placeholder').href=URL.createObjectURL(blob);
+})();
+
+const START=new Date(2026,2,16);
+const DAYS_TR=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const MONTHS_TR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+let data=JSON.parse(localStorage.getItem('shorts_v3')||'{}');
+function save(){localStorage.setItem('shorts_v3',JSON.stringify(data));}
+function dk(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function clone(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+function isToday(d){const t=new Date();return d.getFullYear()===t.getFullYear()&&d.getMonth()===t.getMonth()&&d.getDate()===t.getDate();}
+function isFuture(d){return clone(d)>clone(new Date());}
+
+let analysisOpen=false;
+function toggleAnalysis(){
+  analysisOpen=!analysisOpen;
+  document.getElementById('analysis-body').classList.toggle('open',analysisOpen);
+  document.getElementById('analysis-toggle').classList.toggle('open',analysisOpen);
+  if(analysisOpen)setTimeout(()=>drawCharts(),120);
+}
+
+function bClass(cnt,idx){
+  if(cnt===0||idx>=cnt)return'';
+  if(cnt===3)return'fg';
+  if(cnt===2)return idx<2?'fy':'';
+  if(cnt===1)return idx===0?'fw':'';
+  return'';
+}
+
+let barChart=null,doughnutChart=null;
+
+function drawCharts(){
+  const today=clone(new Date());
+  const days=[];let cur=clone(START);
+  while(cur<=today){days.push(clone(cur));cur.setDate(cur.getDate()+1);}
+
+  const last14=days.slice(-14);
+  const barLabels=last14.map(d=>d.getDate()+'');
+  const barData=last14.map(d=>{const s=data[dk(d)]||{count:0,skipped:false};return s.skipped?0:s.count;});
+  const barColors=barData.map((v,i)=>{
+    const s=data[dk(last14[i])]||{count:0,skipped:false};
+    if(s.skipped)return'#2a0000';
+    if(v===3)return'#00e676';if(v===2)return'#ffd700';if(v===1)return'#3a3a3a';
+    return'#1e1e1e';
+  });
+
+  if(barChart)barChart.destroy();
+  barChart=new Chart(document.getElementById('chartBar'),{
+    type:'bar',
+    data:{labels:barLabels,datasets:[{data:barData,backgroundColor:barColors,borderRadius:2,borderSkipped:false}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      animation:{duration:500,easing:'easeOutQuart'},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y+' short'}}},
+      scales:{
+        x:{ticks:{color:'#555',font:{size:9},maxRotation:0,autoSkip:false},grid:{color:'#1a1a1a'}},
+        y:{min:0,max:3,ticks:{color:'#555',font:{size:9},stepSize:1},grid:{color:'#1a1a1a'}}
+      }
+    }
+  });
+
+  let t1=0,t2=0,t3=0,tsk=0;
+  for(const d of days){
+    const s=data[dk(d)]||{count:0,skipped:false};
+    if(s.skipped)tsk++;else if(s.count===3)t3++;else if(s.count===2)t2++;else if(s.count===1)t1++;
+  }
+  const total=t1+t2+t3+tsk;
+
+  if(doughnutChart)doughnutChart.destroy();
+  doughnutChart=new Chart(document.getElementById('chartDoughnut'),{
+    type:'doughnut',
+    data:{
+      labels:['3 Short','2 Short','1 Short','Atlandı'],
+      datasets:[{data:total>0?[t3,t2,t1,tsk]:[1],backgroundColor:total>0?['#00e676','#ffd700','#3a3a3a','#ff2d2d']:['#1e1e1e'],borderWidth:0,hoverOffset:4}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      animation:{animateRotate:true,duration:600},
+      plugins:{
+        legend:{display:false},
+        tooltip:{enabled:total>0,callbacks:{label:ctx=>{const pct=Math.round(ctx.parsed/total*100);return ctx.label+': '+ctx.parsed+' gün (%'+pct+')';}}}
+      },
+      cutout:'68%'
+    }
+  });
+}
+
+function calcAnalysis(){
+  const today=clone(new Date());
+  const days=[];let cur=clone(START);
+  while(cur<=today){days.push(clone(cur));cur.setDate(cur.getDate()+1);}
+
+  let totalShorts=0,activeDays=0,three=0,missed=0,bestStreak=0,tmpS=0;
+  for(const d of days){
+    const s=data[dk(d)]||{count:0,skipped:false};
+    if(s.skipped){tmpS=0;}
+    else if(s.count>0){activeDays++;totalShorts+=s.count;if(s.count===3)three++;missed+=(3-s.count);tmpS++;if(tmpS>bestStreak)bestStreak=tmpS;}
+    else{if(clone(d)<today)tmpS=0;}
+  }
+  let cs=0;
+  for(let i=days.length-1;i>=0;i--){
+    const s=data[dk(days[i])]||{count:0,skipped:false};
+    if(s.count>0&&!s.skipped)cs++;else break;
+  }
+
+  document.getElementById('an-streak').textContent=cs+' gün';
+  document.getElementById('an-streak-sub').textContent=cs>0?'🔥 Devam ediyor!':'Henüz seri yok';
+  document.getElementById('an-best').textContent=bestStreak+' gün';
+  document.getElementById('an-avg').textContent=activeDays>0?(totalShorts/activeDays).toFixed(1):'0.0';
+  document.getElementById('an-weekly').textContent=days.length>0?Math.round(totalShorts/Math.max(1,days.length/7)):0;
+  document.getElementById('an-rate').textContent='%'+(activeDays>0?Math.round((three/activeDays)*100):0);
+  document.getElementById('an-missed').textContent=missed;
+
+  const dotsEl=document.getElementById('streak-dots');
+  dotsEl.innerHTML='';
+  days.slice(-60).forEach(d=>{
+    const s=data[dk(d)]||{count:0,skipped:false};
+    const dot=document.createElement('div');dot.className='sdot';
+    if(s.skipped)dot.classList.add('sx');
+    else if(s.count===3)dot.classList.add('s3');
+    else if(s.count===2)dot.classList.add('s2');
+    else if(s.count===1)dot.classList.add('s1');
+    else dot.classList.add('s0');
+    dotsEl.appendChild(dot);
+  });
+
+  let t1=0,t2=0,t3=0,tsk=0,tsh=0,ta=0;
+  for(const k of Object.keys(data)){
+    const s=data[k];
+    if(s.skipped)tsk++;
+    else if(s.count>0){ta++;tsh+=s.count;if(s.count===3)t3++;else if(s.count===2)t2++;else if(s.count===1)t1++;}
+  }
+  animateVal('st-total',ta);animateVal('st-3',t3);animateVal('st-2',t2);
+  animateVal('st-1',t1);animateVal('st-skip',tsk);animateVal('st-shorts',tsh);
+}
+
+function animateVal(id,target){
+  const el=document.getElementById(id);
+  const current=parseInt(el.textContent)||0;
+  if(current===target){el.textContent=target;return;}
+  const steps=Math.min(Math.abs(target-current),12);let i=0;
+  const iv=setInterval(()=>{i++;el.textContent=Math.round(current+(target-current)*(i/steps));if(i>=steps){el.textContent=target;clearInterval(iv);}},18);
+}
+
+function buildCalendar(){
+  const container=document.getElementById('calendar-container');
+  container.innerHTML='';
+  const today=clone(new Date());
+  const endLimit=new Date(today.getFullYear(),today.getMonth()+2,0);
+  const months={};let cur=clone(START);
+  while(cur<=endLimit){
+    const mk=`${cur.getFullYear()}-${cur.getMonth()}`;
+    if(!months[mk])months[mk]={year:cur.getFullYear(),month:cur.getMonth(),days:[]};
+    months[mk].days.push(clone(cur));cur.setDate(cur.getDate()+1);
+  }
+
+  let delay=0;
+  for(const mk of Object.keys(months)){
+    const m=months[mk];
+    const lbl=document.createElement('div');lbl.className='month-label';
+    lbl.textContent=`${MONTHS_TR[m.month]} ${m.year}`;container.appendChild(lbl);
+    const grid=document.createElement('div');grid.className='grid';
+
+    for(const day of m.days){
+      const key=dk(day);const future=isFuture(day);
+      const state=data[key]||{count:0,skipped:false};const cnt=state.count;
+
+      const card=document.createElement('div');card.className='day-card';
+      card.style.animationDelay=(delay*0.025)+'s';delay++;
+      if(future)card.classList.add('future');
+      if(state.skipped)card.classList.add('skipped');
+      else if(cnt===3)card.classList.add('done-3');
+      else if(cnt===2)card.classList.add('done-2');
+      else if(cnt===1)card.classList.add('done-1');
+      if(isToday(day))card.style.outline='2px solid #444';
+
+      const b0=!state.skipped?bClass(cnt,0):'';
+      const b1=!state.skipped?bClass(cnt,1):'';
+      const b2=!state.skipped?bClass(cnt,2):'';
+
+      card.innerHTML=`
+        <div class="day-header">
+          <span class="day-name">${DAYS_TR[day.getDay()]}</span>
+          <span class="day-num">${day.getDate()}</span>
+        </div>
+        <div class="boxes">
+          <div class="box ${b0}" data-idx="0">▶</div>
+          <div class="box ${b1}" data-idx="1">▶</div>
+          <div class="box-div"></div>
+          <div class="box ${b2}" data-idx="2">▶</div>
+          ${!future?`<button class="skip-btn">${state.skipped?'GERİ AL':'ATLA'}</button>`:''}
+        </div>
+        <div class="status-tag">
+          ${state.skipped?'✕ Atlandı':cnt===3?'✓ Tam':cnt===2?'◑ 2/3':cnt===1?'◔ 1/3':'—'}
+        </div>`;
+
+      if(!future){
+        card.querySelectorAll('.box').forEach((box,idx)=>{
+          box.addEventListener('click',e=>{
+            e.stopPropagation();
+            if(!data[key])data[key]={count:0,skipped:false};
+            if(data[key].skipped)return;
+            data[key].count=(data[key].count===idx+1)?idx:idx+1;
+            box.classList.add('pop');setTimeout(()=>box.classList.remove('pop'),200);
+            save();refreshCard(card,key,day);updateStats();
+          });
+        });
+        card.querySelector('.skip-btn').addEventListener('click',e=>{
+          e.stopPropagation();
+          if(!data[key])data[key]={count:0,skipped:false};
+          data[key].skipped=!data[key].skipped;
+          if(data[key].skipped)data[key].count=0;
+          save();refreshCard(card,key,day);updateStats();
+        });
+      }
+      grid.appendChild(card);
+    }
+    container.appendChild(grid);
+  }
+}
+
+function refreshCard(card,key,day){
+  const state=data[key]||{count:0,skipped:false};const cnt=state.count;
+  card.className='day-card';
+  if(isFuture(day))card.classList.add('future');
+  if(state.skipped)card.classList.add('skipped');
+  else if(cnt===3)card.classList.add('done-3');
+  else if(cnt===2)card.classList.add('done-2');
+  else if(cnt===1)card.classList.add('done-1');
+  if(isToday(day))card.style.outline='2px solid #444';
+  const boxes=card.querySelectorAll('.box');
+  [0,1,2].forEach(idx=>{boxes[idx].className='box';if(!state.skipped){const c=bClass(cnt,idx);if(c)boxes[idx].classList.add(c);}});
+  const skipBtn=card.querySelector('.skip-btn');
+  if(skipBtn)skipBtn.textContent=state.skipped?'GERİ AL':'ATLA';
+  card.querySelector('.status-tag').textContent=state.skipped?'✕ Atlandı':cnt===3?'✓ Tam':cnt===2?'◑ 2/3':cnt===1?'◔ 1/3':'—';
+  const num=card.querySelector('.day-num');
+  num.style.color=cnt===3&&!state.skipped?'var(--green)':cnt===2&&!state.skipped?'var(--yellow)':'';
+}
+
+function updateStats(){calcAnalysis();if(analysisOpen)drawCharts();}
+function renderAll(){buildCalendar();calcAnalysis();if(analysisOpen)drawCharts();}
+renderAll();
+
+// Service Worker — offline çalışma
+if('serviceWorker' in navigator){
+  const swCode=`
+    const CACHE='shorts-v1';
+    const URLS=[self.location.href,'https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap','https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js'];
+    self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(URLS).catch(()=>{}))));
+    self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const clone=res.clone();caches.open(CACHE).then(c=>c.put(e.request,clone));return res;}).catch(()=>caches.match(e.request)))));
+  `;
+  const blob=new Blob([swCode],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+</script>
+</body>
+</html>
